@@ -24,6 +24,12 @@ maxUploadSize = 20
 """
 
 
+def angka(x, d: int = 0) -> str:
+    """Format angka Indonesia: titik untuk ribuan, koma untuk desimal."""
+    s = f"{float(x):,.{d}f}"
+    return s.replace(",", "X").replace(".", ",").replace("X", ".")
+
+
 def css() -> str:
     return """
 <style>
@@ -212,8 +218,8 @@ def kcard_html(klaster: int, anggota: int, rata: float, rentang: str, jenis: str
     persen = 100 * total_pagu / total_semua if total_semua else 0
     return (f'<div class="kcard" style="--c:{w}"><div class="t">Klaster {klaster}</div>'
             f'<div class="n">{anggota} <small>usulan</small></div>'
-            f'<div class="d">Rata-rata pagu <b>Rp{rata:.1f} juta</b><br>'
+            f'<div class="d">Rata-rata pagu <b>Rp{angka(rata, 1)} juta</b><br>'
             f'Rentang <b>Rp{html.escape(rentang)} juta</b><br>'
             f'Dominan: <b>{html.escape(jenis)}</b></div>'
             f'<div class="bar"><i style="width:{persen:.1f}%"></i></div>'
-            f'<div class="bar-l">{persen:.1f}% dari total pagu (Rp{total_pagu:,.0f} juta)</div></div>')
+            f'<div class="bar-l">{angka(persen, 1)}% dari total pagu (Rp{angka(total_pagu)} juta)</div></div>')

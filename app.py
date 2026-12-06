@@ -162,9 +162,9 @@ def chip_ringkas() -> list:
     if "df" in S:
         d = S["df"]
         chips = [f"<b>{len(d)}</b> usulan", f"<b>{d['Kecamatan'].nunique()}</b> kecamatan",
-                 f"Total pagu <b>Rp{d['Pagu'].sum():,.0f}</b> juta"]
+                 f"Total pagu <b>Rp{tema.angka(d['Pagu'].sum())}</b> juta"]
     if "hasil" in S:
-        chips += [f"k = <b>{S['hasil']['k']}</b>", f"Silhouette <b>{S['hasil']['silhouette']:.3f}</b>"]
+        chips += [f"k = <b>{S['hasil']['k']}</b>", f"Silhouette <b>{tema.angka(S['hasil']['silhouette'], 3)}</b>"]
     return chips
 
 
@@ -217,19 +217,23 @@ if halaman == HALAMAN[0]:
             df = L.muat_data(berkas.getvalue(), berkas.name)
         except L.DataError as e:
             st.error(f"Berkas tidak dapat diproses: {e}")
-            for k in ("df", "pre", "info", "elbow", "hasil"):
+            for k in ("df", "pre", "info", "elbow", "hasil", "sig"):
                 S.pop(k, None)
         else:
+            baru = S.get("sig") != (berkas.name, len(berkas.getvalue()))
             S["df"] = df
+            S["sig"] = (berkas.name, len(berkas.getvalue()))
             for k in ("elbow", "hasil"):
                 S.pop(k, None)
             siapkan_praproses()
+            if baru:
+                st.rerun()  # perbarui banner dan indikator langkah
             st.success(f"{len(df)} usulan berhasil dibaca.")
     if "df" in S:
         df = S["df"]
         a, b, c = st.columns(3)
         a.metric("Jumlah usulan", len(df))
-        b.metric("Total pagu (Rp juta)", f"{df['Pagu'].sum():,.0f}")
+        b.metric("Total pagu (Rp juta)", tema.angka(df["Pagu"].sum()))
         c.metric("Jumlah kecamatan", df["Kecamatan"].nunique())
         judul_bagian("Pratinjau data")
         st.dataframe(df.rename(columns={"Pagu": "Pagu (Rp juta)"}),
@@ -289,6 +293,7 @@ elif halaman == HALAMAN[2]:
         if st.button("Jalankan Elbow", type="primary"):
             with st.spinner("Menghitung..."):
                 S["elbow"] = L.elbow(L.matriks(S["pre"], atribut))
+            st.rerun()  # perbarui indikator langkah
         if "elbow" in S:
             t = S["elbow"]
             kiri, kanan = st.columns([3, 2])
@@ -316,6 +321,7 @@ else:
         if kb.button("Jalankan K-Means", type="primary"):
             with st.spinner("Menghitung..."):
                 S["hasil"] = L.jalankan_kmeans(S["pre"], S["info"], atribut, k)
+            st.rerun()  # perbarui banner dan indikator langkah
         res = S.get("hasil")
         if res is not None and res["k"] != k:
             st.caption(f"Menampilkan hasil untuk k = {res['k']}. Tekan **Jalankan K-Means** "
@@ -323,11 +329,11 @@ else:
         if res is not None:
             a, b, c, d = st.columns(4)
             a.metric("Jumlah klaster", res["k"])
-            b.metric("WCSS", f"{res['wcss']:.3f}")
-            c.metric("Silhouette", f"{res['silhouette']:.3f}")
-            d.metric("DBI", f"{res['dbi']:.3f}")
+            b.metric("WCSS", tema.angka(res["wcss"], 3))
+            c.metric("Silhouette", tema.angka(res["silhouette"], 3))
+            d.metric("DBI", tema.angka(res["dbi"], 3))
             st.write(f"Algoritma konvergen pada iterasi ke-{res['iterasi']}. Silhouette Coefficient "
-                     f"{res['silhouette']:.3f} termasuk **{interpretasi_silhouette(res['silhouette'])}**.")
+                     f"{tema.angka(res['silhouette'], 3)} termasuk **{interpretasi_silhouette(res['silhouette'])}**.")
 
             kar = L.karakteristik(res["hasil"])
             t1, t2, t3, t4 = st.tabs(["Ringkasan", "Karakteristik dan Centroid", "Sebaran", "Daftar Usulan"])
