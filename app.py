@@ -3,6 +3,7 @@ Jalankan:  streamlit run app.py
 Berkas yang dibutuhkan satu folder: app.py, logic.py, tema.py, logo.png"""
 import base64
 import html
+import time
 from pathlib import Path
 
 import pandas as pd
@@ -10,6 +11,7 @@ import seaborn as sns
 import streamlit as st
 from matplotlib.figure import Figure
 
+import auth
 import logic as L
 import tema
 
@@ -178,13 +180,83 @@ except Exception:
     pass
 
 LOGO = logo_uri()
+
+# ----------------------------------------------------------------- login
+try:
+    _pengguna = st.secrets["users"]
+except Exception:
+    _pengguna = None
+AKUN = auth.muat_akun(_pengguna)
+MAKS_GAGAL = 5
+
+
+def halaman_awal():
+    """Halaman selamat datang, lalu halaman login. Sidebar disembunyikan."""
+    st.markdown(tema.css_awal(), unsafe_allow_html=True)
+    if S.get("tahap", "selamat") == "selamat":
+        st.markdown(tema.welcome_html(LOGO), unsafe_allow_html=True)
+        _, tengah, _ = st.columns([1, 1, 1])
+        if tengah.button("Masuk ke Sistem", type="primary", use_container_width=True):
+            S["tahap"] = "login"
+            st.rerun()
+        judul_bagian("Yang dapat Anda lakukan")
+        k1, k2, k3 = st.columns(3)
+        k1.markdown(tema.card_html(1, "Unggah data usulan", "Unggah berkas POKIR dalam format Excel "
+                                   "atau CSV, lalu periksa isinya."), unsafe_allow_html=True)
+        k2.markdown(tema.card_html(2, "Kelompokkan dengan K-Means", "Tentukan jumlah klaster dengan "
+                                   "metode Elbow, lalu jalankan K-Means."), unsafe_allow_html=True)
+        k3.markdown(tema.card_html(3, "Baca dan unduh hasil", "Lihat karakteristik tiap klaster "
+                                   "dan simpan hasilnya dalam Excel."), unsafe_allow_html=True)
+    else:
+        st.markdown(tema.hero_html(LOGO, ["Metode <b>K-Means</b>", "Data <b>POKIR 2026</b>"]),
+                    unsafe_allow_html=True)
+        _, tengah, _ = st.columns([1, 1.4, 1])
+        with tengah:
+            st.markdown('<div class="login-judul">Masuk ke Sistem</div>'
+                        '<div class="login-sub">Gunakan akun yang diberikan oleh peneliti.</div>',
+                        unsafe_allow_html=True)
+            if S.get("gagal", 0) >= MAKS_GAGAL:
+                st.error("Terlalu banyak percobaan masuk yang gagal. Muat ulang halaman untuk mencoba lagi.")
+            else:
+                with st.form("form_login"):
+                    nama = st.text_input("Nama pengguna")
+                    sandi = st.text_input("Kata sandi", type="password")
+                    kirim = st.form_submit_button("Masuk", type="primary", use_container_width=True)
+                if kirim:
+                    tampil = auth.verifikasi(nama, sandi, AKUN)
+                    if tampil:
+                        S["auth"], S["user"], S["sambut"], S["gagal"] = True, tampil, True, 0
+                        st.rerun()
+                    S["gagal"] = S.get("gagal", 0) + 1
+                    time.sleep(1)
+                    st.error("Nama pengguna atau kata sandi salah.")
+            if st.button("Kembali ke halaman awal"):
+                S["tahap"] = "selamat"
+                st.rerun()
+    st.markdown('<div class="gonjong"></div><div class="foot">Implementasi Data Mining K-Means untuk '
+                'Klasterisasi Kebutuhan Sarana dan Prasarana Sekolah<br>Data POKIR Dinas Pendidikan dan '
+                'Kebudayaan Kabupaten Pesisir Selatan Tahun 2026</div>', unsafe_allow_html=True)
+
+
+if not S.get("auth"):
+    halaman_awal()
+    st.stop()
+if S.pop("sambut", False):
+    try:
+        st.toast(f"Selamat datang, {S['user']}!")
+    except Exception:
+        pass
 isi_logo = f'<img src="{LOGO}">' if LOGO else "<span>PS</span>"
 st.sidebar.markdown(
     f'<div class="sb-brand"><div class="sb-logo">{isi_logo}</div><div>'
     '<div class="sb-title">Klasterisasi<br>Usulan POKIR</div></div></div>'
     '<div class="sb-sub">Dinas Pendidikan dan Kebudayaan<br>Kabupaten Pesisir Selatan</div>',
     unsafe_allow_html=True)
-st.sidebar.markdown("")
+st.sidebar.markdown(f'<span class="user-chip">Masuk sebagai {html.escape(str(S["user"]))}</span>',
+                    unsafe_allow_html=True)
+if st.sidebar.button("Keluar"):
+    S.clear()
+    st.rerun()
 halaman = st.sidebar.radio("Menu", HALAMAN)
 with st.sidebar.expander("Pengaturan lanjutan"):
     atribut = st.multiselect(

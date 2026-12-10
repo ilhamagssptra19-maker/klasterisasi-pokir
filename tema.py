@@ -157,6 +157,8 @@ button[role="tab"][aria-selected="true"]{color:var(--gold);}
 [data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked){
   background:linear-gradient(90deg,rgba(45,212,191,.24),rgba(45,212,191,.04));
   border-color:rgba(45,212,191,.55);}
+.user-chip{display:inline-block; padding:4px 12px; border-radius:999px; font-size:12.5px; font-weight:600;
+  background:rgba(45,212,191,.14); border:1px solid rgba(45,212,191,.45); color:#BFF3EC; margin:4px 0 8px;}
 .foot{text-align:center; font-size:12px; color:var(--muted); margin-top:30px; line-height:1.6;}
 </style>
 """ + f"""
@@ -223,3 +225,59 @@ def kcard_html(klaster: int, anggota: int, rata: float, rentang: str, jenis: str
             f'Dominan: <b>{html.escape(jenis)}</b></div>'
             f'<div class="bar"><i style="width:{persen:.1f}%"></i></div>'
             f'<div class="bar-l">{angka(persen, 1)}% dari total pagu (Rp{angka(total_pagu)} juta)</div></div>')
+
+
+def css_awal() -> str:
+    """Gaya untuk halaman selamat datang dan login (sidebar disembunyikan)."""
+    return """
+<style>
+[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"],
+[data-testid="collapsedControl"] {display:none !important;}
+.welcome{position:relative; overflow:hidden; text-align:center; border-radius:28px;
+  padding:54px 30px 86px; border:1px solid var(--line);
+  background:linear-gradient(125deg,#0A2F4A 0%,#0B4D5E 55%,#0F766E 100%);
+  box-shadow:0 18px 50px rgba(0,0,0,.5);}
+.welcome::before{content:""; position:absolute; right:-90px; top:-90px; width:380px; height:380px;
+  border-radius:50%; background:radial-gradient(circle,rgba(245,196,81,.32),transparent 65%);}
+.welcome::after{content:""; position:absolute; left:-120px; bottom:-140px; width:380px; height:380px;
+  border-radius:50%; background:radial-gradient(circle,rgba(45,212,191,.22),transparent 65%);}
+.welcome > *{position:relative; z-index:1;}
+.welcome .logo-ring{margin:0 auto 18px; width:118px; height:136px; border-radius:24px;}
+.welcome .small{font-size:13px; letter-spacing:2px; text-transform:uppercase; color:#BFE9E4; font-weight:700;}
+.welcome .big{font-size:58px; font-weight:800; line-height:1.05; margin:10px 0 6px; color:#fff;}
+.welcome .big .grad{background:linear-gradient(90deg,#F5C451,#FDE9A8 55%,#7FF0E1);
+  -webkit-background-clip:text; background-clip:text; color:transparent;}
+.welcome .lead{font-size:19px; font-weight:600; color:#fff; margin-bottom:10px;}
+.welcome .desc{font-size:15px; color:#D5ECEA; max-width:680px; margin:0 auto;}
+.welcome .wave{position:absolute; left:0; bottom:0; width:100%; height:44px; overflow:hidden;}
+.welcome .wave svg{position:absolute; bottom:0; left:0; width:200%; height:44px; animation:geser 14s linear infinite;}
+.welcome .wave svg.b{opacity:.55; animation-duration:22s; animation-direction:reverse;}
+.login-judul{font-size:26px; font-weight:800; color:#fff; margin-bottom:2px;}
+.login-sub{font-size:13.5px; color:var(--muted); margin-bottom:12px;}
+[data-testid="stForm"]{background:var(--card); border:1px solid var(--line) !important;
+  border-radius:20px; padding:22px 24px; backdrop-filter:blur(8px);
+  box-shadow:0 12px 34px rgba(0,0,0,.35);}
+.user-chip{display:inline-block; padding:4px 12px; border-radius:999px; font-size:12.5px; font-weight:600;
+  background:rgba(45,212,191,.14); border:1px solid rgba(45,212,191,.45); color:#BFF3EC; margin:4px 0 8px;}
+@media (max-width: 640px){
+  .welcome{padding:36px 16px 80px;} .welcome .big{font-size:38px;} .welcome .lead{font-size:16px;}
+}
+</style>
+"""
+
+
+def welcome_html(logo_uri) -> str:
+    isi = f'<img src="{logo_uri}">' if logo_uri else "<span>PS</span>"
+    gel = ("<svg viewBox='0 0 1200 44' preserveAspectRatio='none'>"
+           "<path d='M0 22 Q150 0 300 22 T600 22 T900 22 T1200 22 V44 H0Z' fill='%s'/></svg>")
+    return f"""
+<div class="welcome">
+  <div class="logo-ring">{isi}</div>
+  <div class="small">Dinas Pendidikan dan Kebudayaan &middot; Kabupaten Pesisir Selatan</div>
+  <div class="big"><span class="grad">Selamat Datang</span></div>
+  <div class="lead">di Sistem Klasterisasi Usulan Sarana dan Prasarana Sekolah</div>
+  <div class="desc">Memetakan pola kebutuhan sarana dan prasarana sekolah dari data POKIR 2026
+    dengan algoritma K-Means. Silakan masuk untuk memulai.</div>
+  <div class="wave">{gel % '#061A2B'}{gel.replace("<svg ", "<svg class='b' ") % '#0F766E'}</div>
+</div>
+<div class="gonjong"></div>"""
