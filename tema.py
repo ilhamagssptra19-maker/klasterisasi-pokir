@@ -180,7 +180,7 @@ def hero_html(logo_uri, chips) -> str:
     <div class="logo-ring">{isi}</div>
     <div>
       <div class="eyebrow">Dinas Pendidikan dan Kebudayaan &middot; Kabupaten Pesisir Selatan</div>
-      <div class="title">Klasterisasi <span class="grad">Usulan Sarpras Sekolah</span></div>
+      <div class="title">Sistem Klasterisasi <span class="grad">Usulan Sarpras Sekolah</span></div>
       <div class="sub">Memetakan pola kebutuhan sarana dan prasarana sekolah dari data POKIR 2026
         dengan algoritma K-Means.</div>
       <div class="chips">{ch}</div>

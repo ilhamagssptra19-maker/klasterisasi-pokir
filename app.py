@@ -37,7 +37,7 @@ def _ikon():
         return None
 
 
-st.set_page_config(page_title="Klasterisasi Usulan POKIR", page_icon=_ikon(), layout="wide")
+st.set_page_config(page_title="Sistem Klasterisasi Usulan POKIR", page_icon=_ikon(), layout="wide")
 S = st.session_state
 
 HALAMAN = ["1. Unggah Data", "2. Praproses", "3. Penentuan Jumlah Klaster", "4. Hasil Klaster"]
@@ -249,7 +249,7 @@ if S.pop("sambut", False):
 isi_logo = f'<img src="{LOGO}">' if LOGO else "<span>PS</span>"
 st.sidebar.markdown(
     f'<div class="sb-brand"><div class="sb-logo">{isi_logo}</div><div>'
-    '<div class="sb-title">Klasterisasi<br>Usulan POKIR</div></div></div>'
+    '<div class="sb-title">Sistem Klasterisasi<br>Usulan POKIR</div></div></div>'
     '<div class="sb-sub">Dinas Pendidikan dan Kebudayaan<br>Kabupaten Pesisir Selatan</div>',
     unsafe_allow_html=True)
 st.sidebar.markdown(f'<span class="user-chip">Masuk sebagai {html.escape(str(S["user"]))}</span>',
