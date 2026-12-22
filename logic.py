@@ -291,4 +291,3 @@ def ke_pdf(res: dict, tabel_elbow: pd.DataFrame | None) -> bytes:
 
     doc.build(isi, onFirstPage=nomor, onLaterPages=nomor)
     return buf.getvalue()
-reportlab
