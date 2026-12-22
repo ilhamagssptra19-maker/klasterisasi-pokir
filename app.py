@@ -206,7 +206,7 @@ def halaman_awal():
         k2.markdown(tema.card_html(2, "Kelompokkan dengan K-Means", "Tentukan jumlah klaster dengan "
                                    "metode Elbow, lalu jalankan K-Means."), unsafe_allow_html=True)
         k3.markdown(tema.card_html(3, "Baca dan unduh hasil", "Lihat karakteristik tiap klaster "
-                                   "dan simpan hasilnya dalam Excel."), unsafe_allow_html=True)
+                                   "dan simpan hasilnya dalam PDF."), unsafe_allow_html=True)
     else:
         st.markdown(tema.hero_html(LOGO, ["Metode <b>K-Means</b>", "Data <b>POKIR 2026</b>"]),
                     unsafe_allow_html=True)
@@ -318,7 +318,7 @@ if halaman == HALAMAN[0]:
         k2.markdown(tema.card_html(2, "Tentukan jumlah klaster", "Lihat grafik Elbow beserta "
                                    "Silhouette dan DBI untuk memilih k."), unsafe_allow_html=True)
         k3.markdown(tema.card_html(3, "Baca hasil", "Lihat karakteristik tiap klaster dan "
-                                   "unduh hasilnya dalam Excel."), unsafe_allow_html=True)
+                                   "unduh hasilnya dalam PDF."), unsafe_allow_html=True)
 
 # ------------------------------------------------------------------- halaman 2
 elif halaman == HALAMAN[1]:
@@ -432,9 +432,9 @@ else:
                                      hide_index=True, use_container_width=True)
 
             st.download_button(
-                "Unduh hasil (Excel)", data=L.ke_excel(res, S.get("elbow")), type="primary",
-                file_name="Hasil_Klasterisasi_POKIR.xlsx",
-                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                "Unduh hasil (PDF)", data=L.ke_pdf(res, S.get("elbow")), type="primary",
+                file_name="Hasil_Klasterisasi_POKIR.pdf",
+                mime="application/pdf")
             st.caption("Klaster hanya menunjukkan kemiripan karakteristik usulan dan bukan "
                        "label prioritas. Penentuan usulan yang disetujui tetap menjadi "
                        "kewenangan Dinas Pendidikan dan Kebudayaan.")

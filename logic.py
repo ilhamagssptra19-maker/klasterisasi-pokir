@@ -2,9 +2,14 @@
 Dipisah dari tampilan (app.py) agar mudah diuji."""
 import io
 import re
+from xml.sax.saxutils import escape
 
 import numpy as np
 import pandas as pd
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4, landscape
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 from sklearn.cluster import KMeans
 from sklearn.decomposition import PCA
 from sklearn.metrics import davies_bouldin_score, silhouette_samples, silhouette_score
@@ -214,27 +219,75 @@ def proyeksi_pca(X: np.ndarray, pusat: np.ndarray):
 
 
 # ----------------------------------------------------------------------- unduh
-def ke_excel(res: dict, tabel_elbow: pd.DataFrame | None) -> bytes:
-    h = res["hasil"]
-    kolom = ["No", "Usulan", "Jenis", "Jenjang", "Kecamatan", "Pagu", "Klaster"]
-    keluar = h[kolom].sort_values(["Klaster", "No"]).rename(columns={"Pagu": "Pagu (Rp juta)"})
-    pusat = pd.concat([res["centroid_norm"].add_suffix(" (norm)"),
-                       res["centroid_asli"].round(2).add_suffix(" (skala asli)")], axis=1)
-    ringkas = pd.DataFrame({
-        "Ukuran": ["Jumlah klaster (k)", "WCSS", "Iterasi", "Silhouette Coefficient",
-                   "Davies-Bouldin Index"],
-        "Nilai": [res["k"], round(res["wcss"], 3), res["iterasi"],
-                  round(res["silhouette"], 3), round(res["dbi"], 3)]})
+def _fmt(v) -> str:
+    """Angka gaya Indonesia; nilai kosong menjadi tanda strip."""
+    if isinstance(v, (float, np.floating)):
+        if pd.isna(v):
+            return "-"
+        teks = f"{v:,.3f}".rstrip("0").rstrip(".")
+        return teks.translate(str.maketrans(",.", ".,"))
+    return str(v)
+
+
+def ke_pdf(res: dict, tabel_elbow: pd.DataFrame | None) -> bytes:
+    """Laporan PDF (A4 mendatar): evaluasi, karakteristik, centroid, Elbow, daftar usulan."""
+    gaya = getSampleStyleSheet()
+    sel = ParagraphStyle("sel", parent=gaya["Normal"], fontSize=8, leading=10)
+    kepala = ParagraphStyle("kepala", parent=sel, fontName="Helvetica-Bold", textColor=colors.white)
     buf = io.BytesIO()
-    with pd.ExcelWriter(buf, engine="openpyxl") as w:
-        keluar.to_excel(w, sheet_name="Hasil Klaster", index=False)
-        karakteristik(h).to_excel(w, sheet_name="Karakteristik", index=False)
-        pusat.round(3).reset_index().to_excel(w, sheet_name="Centroid", index=False)
-        ringkas.to_excel(w, sheet_name="Evaluasi", index=False)
-        if tabel_elbow is not None:
-            tabel_elbow.round(3).to_excel(w, sheet_name="Elbow", index=False)
-        for ws in w.book.worksheets:
-            for col in ws.columns:
-                ws.column_dimensions[col[0].column_letter].width = min(
-                    50, max(len(str(c.value or "")) for c in col) + 2)
+    doc = SimpleDocTemplate(buf, pagesize=landscape(A4), leftMargin=36, rightMargin=36,
+                            topMargin=36, bottomMargin=36,
+                            title="Hasil Klasterisasi Usulan POKIR")
+
+    def tabel(df: pd.DataFrame, bobot):
+        data = [[Paragraph(escape(str(c)), kepala) for c in df.columns]]
+        for baris in df.itertuples(index=False, name=None):
+            data.append([Paragraph(escape(_fmt(v)), sel) for v in baris])
+        lebar = [doc.width * b / sum(bobot) for b in bobot]
+        t = Table(data, colWidths=lebar, repeatRows=1)
+        t.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0F766E")),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F1F5F9")]),
+            ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#94A3B8")),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ]))
+        return t
+
+    h = res["hasil"]
+    judul = lambda teks: Paragraph(teks, gaya["Heading2"])
+    isi = [Paragraph("Hasil Klasterisasi Usulan Sarana dan Prasarana Sekolah", gaya["Title"]),
+           Paragraph("Data POKIR Dinas Pendidikan dan Kebudayaan Kabupaten Pesisir Selatan",
+                     gaya["Normal"]),
+           Spacer(1, 8), judul("Evaluasi Klaster")]
+    ringkas = pd.DataFrame({
+        "Ukuran": ["Jumlah usulan", "Jumlah klaster (k)", "WCSS", "Iterasi",
+                   "Silhouette Coefficient", "Davies-Bouldin Index"],
+        "Nilai": pd.Series([len(h), res["k"], float(res["wcss"]), res["iterasi"],
+                            float(res["silhouette"]), float(res["dbi"])], dtype=object)})
+    isi.append(tabel(ringkas, [2, 6]))
+    isi += [judul("Karakteristik Klaster"),
+            tabel(karakteristik(h), [5, 6, 7, 8, 8, 14, 10, 14])]
+
+    atribut = list(res["centroid_norm"].columns)
+    pusat = pd.concat([res["centroid_norm"].round(3).add_suffix(" (norm)"),
+                       res["centroid_asli"].round(2).add_suffix(" (asli)")], axis=1).reset_index()
+    isi += [judul("Centroid"), tabel(pusat, [2] + [3] * (2 * len(atribut)))]
+    if tabel_elbow is not None:
+        isi += [judul("Metode Elbow"), tabel(tabel_elbow, [1, 2, 3, 2, 2])]
+
+    isi += [PageBreak(), judul("Daftar Usulan per Klaster")]
+    kolom = ["No", "Usulan", "Jenis", "Jenjang", "Kecamatan", "Pagu"]
+    for c, g in h.groupby("Klaster"):
+        daftar = g.sort_values("No")[kolom].rename(columns={"Pagu": "Pagu (Rp juta)"})
+        isi += [Paragraph(f"Klaster {c} ({len(g)} usulan)", gaya["Heading3"]),
+                tabel(daftar, [3, 25, 14, 7, 12, 7])]
+    isi += [Spacer(1, 10), Paragraph(
+        "Klaster hanya menunjukkan kemiripan karakteristik usulan dan bukan label prioritas.",
+        gaya["Italic"])]
+
+    def nomor(kanvas, d):
+        kanvas.setFont("Helvetica", 8)
+        kanvas.drawRightString(d.pagesize[0] - 36, 20, f"Halaman {d.page}")
+
+    doc.build(isi, onFirstPage=nomor, onLaterPages=nomor)
     return buf.getvalue()
