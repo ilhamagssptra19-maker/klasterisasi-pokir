@@ -2,14 +2,17 @@
 Dipisah dari tampilan (app.py) agar mudah diuji."""
 import io
 import re
+from pathlib import Path
 from xml.sax.saxutils import escape
 
 import numpy as np
 import pandas as pd
+from PIL import Image as PILImage, ImageDraw
 from reportlab.lib import colors
+from reportlab.lib.utils import ImageReader
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
-from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 from sklearn.cluster import KMeans
 from sklearn.decomposition import PCA
 from sklearn.metrics import davies_bouldin_score, silhouette_samples, silhouette_score
@@ -229,9 +232,49 @@ def _fmt(v) -> str:
     return str(v)
 
 
+def _logo_kop():
+    """Logo daerah (logo.png/jpg di folder aplikasi), latar putih di tepinya dibuang."""
+    for nama in ("logo.png", "logo.jpg", "logo.jpeg"):
+        p = Path(__file__).with_name(nama)
+        if p.exists():
+            im = PILImage.open(p).convert("RGBA")
+            w, h = im.size
+            for titik in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
+                r, g, b, a = im.getpixel(titik)
+                if a and min(r, g, b) > 225:
+                    ImageDraw.floodfill(im, titik, (255, 255, 255, 0), thresh=60)
+            buf = io.BytesIO()
+            im.crop(im.getbbox()).save(buf, "PNG")
+            return ImageReader(buf)
+    return None
+
+
+def _kop(kanvas, doc):
+    """Kop surat di halaman pertama."""
+    lebar, tinggi = doc.pagesize
+    tengah = lebar / 2 + 24
+    logo = _logo_kop()
+    if logo:
+        kanvas.drawImage(logo, 60, tinggi - 108, width=70, height=80,
+                         preserveAspectRatio=True, mask="auto")
+    for teks, font, ukuran, turun in (
+            ("PEMERINTAH KABUPATEN PESISIR SELATAN", "Times-Bold", 15, 40),
+            ("DINAS PENDIDIKAN", "Times-Bold", 18, 60),
+            ("Alamat: Jl. H. Agus Salim Painan  Telp: (0756) 21602", "Times-Bold", 11, 76),
+            ("Posel: dinaspendidikan@pesisirselatankab.go.id / diknaspessel@yahoo.co.id",
+             "Times-Roman", 11, 90),
+            ("Laman: http://disdikbud.pesisirselatan.go.id", "Times-Roman", 11, 104)):
+        kanvas.setFont(font, ukuran)
+        kanvas.drawCentredString(tengah, tinggi - turun, teks)
+    for tebal, turun in ((2.5, 113), (0.7, 117)):
+        kanvas.setLineWidth(tebal)
+        kanvas.line(36, tinggi - turun, lebar - 36, tinggi - turun)
+
+
 def ke_pdf(res: dict, tabel_elbow: pd.DataFrame | None) -> bytes:
     """Laporan PDF (A4 mendatar): evaluasi, karakteristik, centroid, Elbow, daftar usulan."""
     gaya = getSampleStyleSheet()
+    gaya["Heading2"].keepWithNext = gaya["Heading3"].keepWithNext = 1
     sel = ParagraphStyle("sel", parent=gaya["Normal"], fontSize=8, leading=10)
     kepala = ParagraphStyle("kepala", parent=sel, fontName="Helvetica-Bold", textColor=colors.white)
     buf = io.BytesIO()
@@ -255,9 +298,10 @@ def ke_pdf(res: dict, tabel_elbow: pd.DataFrame | None) -> bytes:
 
     h = res["hasil"]
     judul = lambda teks: Paragraph(teks, gaya["Heading2"])
-    isi = [Paragraph("Hasil Klasterisasi Usulan Sarana dan Prasarana Sekolah", gaya["Title"]),
-           Paragraph("Data POKIR Dinas Pendidikan dan Kebudayaan Kabupaten Pesisir Selatan",
-                     gaya["Normal"]),
+    tengah = ParagraphStyle("tengah", parent=gaya["Normal"], alignment=1)
+    isi = [Spacer(1, 92),  # ruang untuk kop
+           Paragraph("Hasil Klasterisasi Usulan Sarana dan Prasarana Sekolah", gaya["Title"]),
+           Paragraph("Data POKIR Dinas Pendidikan Kabupaten Pesisir Selatan", tengah),
            Spacer(1, 8), judul("Evaluasi Klaster")]
     ringkas = pd.DataFrame({
         "Ukuran": ["Jumlah usulan", "Jumlah klaster (k)", "WCSS", "Iterasi",
@@ -281,13 +325,26 @@ def ke_pdf(res: dict, tabel_elbow: pd.DataFrame | None) -> bytes:
         daftar = g.sort_values("No")[kolom].rename(columns={"Pagu": "Pagu (Rp juta)"})
         isi += [Paragraph(f"Klaster {c} ({len(g)} usulan)", gaya["Heading3"]),
                 tabel(daftar, [3, 25, 14, 7, 12, 7])]
-    isi += [Spacer(1, 10), Paragraph(
+    ttd = ParagraphStyle("ttd", parent=gaya["Normal"], fontName="Times-Roman",
+                         fontSize=11, leading=14)
+    blok = Table([["", [Paragraph("Pesisir Selatan, ........................", ttd),
+                        Paragraph("Kepala Dinas,", ttd), Spacer(1, 56),
+                        Paragraph("<u><b>SALIM MUHAIMIN, S.Pd, M.Si</b></u>", ttd),
+                        Paragraph("Pembina Utama Muda (IV/c)", ttd),
+                        Paragraph("NIP. 19701107 199702 1 003", ttd)]]],
+                 colWidths=[doc.width - 230, 230])
+    catatan = Paragraph(
         "Klaster hanya menunjukkan kemiripan karakteristik usulan dan bukan label prioritas.",
-        gaya["Italic"])]
+        gaya["Italic"])
+    isi += [KeepTogether([Spacer(1, 10), catatan, Spacer(1, 18), blok])]
 
     def nomor(kanvas, d):
         kanvas.setFont("Helvetica", 8)
         kanvas.drawRightString(d.pagesize[0] - 36, 20, f"Halaman {d.page}")
 
-    doc.build(isi, onFirstPage=nomor, onLaterPages=nomor)
+    def pertama(kanvas, d):
+        _kop(kanvas, d)
+        nomor(kanvas, d)
+
+    doc.build(isi, onFirstPage=pertama, onLaterPages=nomor)
     return buf.getvalue()
