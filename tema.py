@@ -1,5 +1,8 @@
 """Tema tampilan website (CSS dan potongan HTML). Tidak bergantung pada Streamlit."""
 import html
+import base64
+import io
+from PIL import Image, ImageDraw
 from urllib.parse import quote
 
 WARNA = ["#2DD4BF", "#FBBF24", "#60A5FA", "#C084FC", "#F87171",
@@ -161,6 +164,12 @@ button[role="tab"][aria-selected="true"]{color:var(--gold);}
 .user-chip{display:inline-block; padding:4px 12px; border-radius:999px; font-size:12.5px; font-weight:600;
   background:rgba(45,212,191,.14); border:1px solid rgba(45,212,191,.45); color:#BFF3EC; margin:4px 0 8px;}
 .foot{text-align:center; font-size:12px; color:var(--muted); margin-top:30px; line-height:1.6;}
+/* logo tampil langsung tanpa bingkai */
+.stApp .logos .logo-ring{background:transparent; border:0; box-shadow:none; border-radius:0;
+  animation:none; overflow:visible;}
+.stApp .logos .logo-ring::before, .stApp .logos .logo-ring::after{display:none;}
+.stApp .logos .logo-ring img{max-width:100%; max-height:100%;
+  filter:drop-shadow(0 8px 14px rgba(0,0,0,.45));}
 </style>
 """ + f"""
 <style>
@@ -170,11 +179,30 @@ button[role="tab"][aria-selected="true"]{color:var(--gold);}
 """
 
 
+def _bening(uri):
+    """Buang latar putih di tepi gambar logo (putih di dalam lambang tetap ada)."""
+    if not uri:
+        return uri
+    try:
+        im = Image.open(io.BytesIO(base64.b64decode(uri.split(",", 1)[1]))).convert("RGBA")
+        w, h = im.size
+        for titik in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
+            r, g, b, a = im.getpixel(titik)
+            if a and min(r, g, b) > 225:
+                ImageDraw.floodfill(im, titik, (255, 255, 255, 0), thresh=60)
+        buf = io.BytesIO()
+        im.crop(im.getbbox()).save(buf, "PNG")
+        return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+    except Exception:  # bila gagal, pakai gambar asli
+        return uri
+
+
 def _cincin_dinas(uri) -> str:
     return f'<div class="logo-ring"><img src="{uri}"></div>' if uri else ""
 
 
 def hero_html(logo_uri, chips, dinas_uri=None) -> str:
+    logo_uri, dinas_uri = _bening(logo_uri), _bening(dinas_uri)
     isi = f'<img src="{logo_uri}">' if logo_uri else "<span>PS</span>"
     ch = "".join(f'<div class="chip">{c}</div>' for c in chips)
     gelombang = ("<svg viewBox='0 0 1200 44' preserveAspectRatio='none'>"
@@ -281,11 +309,18 @@ def css_awal() -> str:
   .welcome .logos .logo-ring, .welcome .logos .logo-ring + .logo-ring{position:static;}
   .welcome .small{padding:0;}
 }
+/* logo tampil langsung tanpa bingkai */
+.stApp .logos .logo-ring{background:transparent; border:0; box-shadow:none; border-radius:0;
+  animation:none; overflow:visible;}
+.stApp .logos .logo-ring::before, .stApp .logos .logo-ring::after{display:none;}
+.stApp .logos .logo-ring img{max-width:100%; max-height:100%;
+  filter:drop-shadow(0 8px 14px rgba(0,0,0,.45));}
 </style>
 """
 
 
 def welcome_html(logo_uri, dinas_uri=None) -> str:
+    logo_uri, dinas_uri = _bening(logo_uri), _bening(dinas_uri)
     isi = f'<img src="{logo_uri}">' if logo_uri else "<span>PS</span>"
     gel = ("<svg viewBox='0 0 1200 44' preserveAspectRatio='none'>"
            "<path d='M0 22 Q150 0 300 22 T600 22 T900 22 T1200 22 V44 H0Z' fill='%s'/></svg>")
