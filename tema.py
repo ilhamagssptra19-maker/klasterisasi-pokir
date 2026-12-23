@@ -63,6 +63,7 @@ header[data-testid="stHeader"]{background:transparent;}
   display:flex; align-items:center; justify-content:center; border:3px solid var(--gold);
   animation:glow 3.4s ease-in-out infinite;}
 .logo-ring img{max-width:82%; max-height:84%; object-fit:contain;}
+.logos{display:flex; gap:12px; flex:0 0 auto;}
 .logo-ring span{font-weight:800; font-size:30px; color:#0A2F4A;}
 .eyebrow{font-size:12.5px; letter-spacing:1.6px; text-transform:uppercase; color:#BFE9E4; font-weight:600;}
 .title{font-size:34px; font-weight:800; line-height:1.15; margin:6px 0 8px 0; color:#fff;}
@@ -169,7 +170,11 @@ button[role="tab"][aria-selected="true"]{color:var(--gold);}
 """
 
 
-def hero_html(logo_uri, chips) -> str:
+def _cincin_dinas(uri) -> str:
+    return f'<div class="logo-ring"><img src="{uri}"></div>' if uri else ""
+
+
+def hero_html(logo_uri, chips, dinas_uri=None) -> str:
     isi = f'<img src="{logo_uri}">' if logo_uri else "<span>PS</span>"
     ch = "".join(f'<div class="chip">{c}</div>' for c in chips)
     gelombang = ("<svg viewBox='0 0 1200 44' preserveAspectRatio='none'>"
@@ -177,7 +182,7 @@ def hero_html(logo_uri, chips) -> str:
     return f"""
 <div class="hero">
   <div class="hero-row">
-    <div class="logo-ring">{isi}</div>
+    <div class="logos"><div class="logo-ring">{isi}</div>{_cincin_dinas(dinas_uri)}</div>
     <div>
       <div class="eyebrow">Dinas Pendidikan dan Kebudayaan &middot; Kabupaten Pesisir Selatan</div>
       <div class="title">Sistem Klasterisasi <span class="grad">Usulan Sarpras Sekolah</span></div>
@@ -242,7 +247,8 @@ def css_awal() -> str:
 .welcome::after{content:""; position:absolute; left:-120px; bottom:-140px; width:380px; height:380px;
   border-radius:50%; background:radial-gradient(circle,rgba(45,212,191,.22),transparent 65%);}
 .welcome > *{position:relative; z-index:1;}
-.welcome .logo-ring{margin:0 auto 18px; width:118px; height:136px; border-radius:24px;}
+.welcome .logos{justify-content:center; margin-bottom:18px;}
+.welcome .logo-ring{ width:118px; height:136px; border-radius:24px;}
 .welcome .small{font-size:13px; letter-spacing:2px; text-transform:uppercase; color:#BFE9E4; font-weight:700;}
 .welcome .big{font-size:58px; font-weight:800; line-height:1.05; margin:10px 0 6px; color:#fff;}
 .welcome .big .grad{background:linear-gradient(90deg,#F5C451,#FDE9A8 55%,#7FF0E1);
@@ -266,13 +272,13 @@ def css_awal() -> str:
 """
 
 
-def welcome_html(logo_uri) -> str:
+def welcome_html(logo_uri, dinas_uri=None) -> str:
     isi = f'<img src="{logo_uri}">' if logo_uri else "<span>PS</span>"
     gel = ("<svg viewBox='0 0 1200 44' preserveAspectRatio='none'>"
            "<path d='M0 22 Q150 0 300 22 T600 22 T900 22 T1200 22 V44 H0Z' fill='%s'/></svg>")
     return f"""
 <div class="welcome">
-  <div class="logo-ring">{isi}</div>
+  <div class="logos"><div class="logo-ring">{isi}</div>{_cincin_dinas(dinas_uri)}</div>
   <div class="small">Dinas Pendidikan dan Kebudayaan &middot; Kabupaten Pesisir Selatan</div>
   <div class="big"><span class="grad">Selamat Datang</span></div>
   <div class="lead">di Sistem Klasterisasi Usulan Sarana dan Prasarana Sekolah</div>

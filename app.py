@@ -1,6 +1,6 @@
 """Website klasterisasi usulan sarana dan prasarana sekolah (data POKIR) dengan K-Means.
 Jalankan:  streamlit run app.py
-Berkas yang dibutuhkan satu folder: app.py, logic.py, tema.py, logo.png"""
+Berkas yang dibutuhkan satu folder: app.py, logic.py, tema.py, logo.png, logo_tutwuri.png"""
 import base64
 import html
 import time
@@ -54,6 +54,13 @@ except Exception:
 
 
 # ------------------------------------------------------------------ pembantu
+def logo_dinas_uri():
+    p = FOLDER / "logo_tutwuri.png"
+    if not p.exists():
+        return None
+    return "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode()
+
+
 def logo_uri():
     p = _berkas_logo()
     if p is None:
@@ -180,6 +187,7 @@ except Exception:
     pass
 
 LOGO = logo_uri()
+LOGO_DINAS = logo_dinas_uri()
 
 # ----------------------------------------------------------------- login
 try:
@@ -194,7 +202,7 @@ def halaman_awal():
     """Halaman selamat datang, lalu halaman login. Sidebar disembunyikan."""
     st.markdown(tema.css_awal(), unsafe_allow_html=True)
     if S.get("tahap", "selamat") == "selamat":
-        st.markdown(tema.welcome_html(LOGO), unsafe_allow_html=True)
+        st.markdown(tema.welcome_html(LOGO, LOGO_DINAS), unsafe_allow_html=True)
         _, tengah, _ = st.columns([1, 1, 1])
         if tengah.button("Masuk ke Sistem", type="primary", use_container_width=True):
             S["tahap"] = "login"
@@ -208,7 +216,8 @@ def halaman_awal():
         k3.markdown(tema.card_html(3, "Baca dan unduh hasil", "Lihat karakteristik tiap klaster "
                                    "dan simpan hasilnya dalam PDF."), unsafe_allow_html=True)
     else:
-        st.markdown(tema.hero_html(LOGO, ["Metode <b>K-Means</b>", "Data <b>POKIR 2026</b>"]),
+        st.markdown(tema.hero_html(LOGO, ["Metode <b>K-Means</b>", "Data <b>POKIR 2026</b>"],
+                                   LOGO_DINAS),
                     unsafe_allow_html=True)
         _, tengah, _ = st.columns([1, 1.4, 1])
         with tengah:
@@ -248,7 +257,8 @@ if S.pop("sambut", False):
         pass
 isi_logo = f'<img src="{LOGO}">' if LOGO else "<span>PS</span>"
 st.sidebar.markdown(
-    f'<div class="sb-brand"><div class="sb-logo">{isi_logo}</div><div>'
+    f'<div class="sb-brand"><div class="sb-logo">{isi_logo}</div>'
+    + (f'<div class="sb-logo"><img src="{LOGO_DINAS}"></div>' if LOGO_DINAS else "") + '<div>'
     '<div class="sb-title">Sistem Klasterisasi<br>Usulan POKIR</div></div></div>'
     '<div class="sb-sub">Dinas Pendidikan dan Kebudayaan<br>Kabupaten Pesisir Selatan</div>',
     unsafe_allow_html=True)
@@ -273,7 +283,7 @@ if S.get("atribut") != atribut:
     S.pop("hasil", None)
 
 aktif = HALAMAN.index(halaman)
-st.markdown(tema.hero_html(LOGO, chip_ringkas()), unsafe_allow_html=True)
+st.markdown(tema.hero_html(LOGO, chip_ringkas(), LOGO_DINAS), unsafe_allow_html=True)
 st.markdown(tema.stepper_html([("df" in S), ("pre" in S), ("elbow" in S), ("hasil" in S)], aktif),
             unsafe_allow_html=True)
 
