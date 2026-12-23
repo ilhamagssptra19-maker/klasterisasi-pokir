@@ -268,6 +268,19 @@ def css_awal() -> str:
 @media (max-width: 640px){
   .welcome{padding:36px 16px 80px;} .welcome .big{font-size:38px;} .welcome .lead{font-size:16px;}
 }
+/* dua logo mengapit judul: kiri atas dan kanan atas */
+.welcome{position:relative;}
+.welcome .logos{position:static; display:block; height:0; margin:0;}
+.welcome .logos .logo-ring{position:absolute; top:34px; left:34px; margin:0; z-index:3;
+  border-radius:50%; transform:rotate(-6deg); transition:transform .35s;}
+.welcome .logos .logo-ring + .logo-ring{left:auto; right:34px; transform:rotate(6deg);}
+.welcome .logos .logo-ring:hover{transform:rotate(0) scale(1.08);}
+.welcome .small{padding:0 120px;}
+@media (max-width:760px){
+  .welcome .logos{display:flex; height:auto; justify-content:space-between; margin:0 8px 20px;}
+  .welcome .logos .logo-ring, .welcome .logos .logo-ring + .logo-ring{position:static;}
+  .welcome .small{padding:0;}
+}
 </style>
 """
 
