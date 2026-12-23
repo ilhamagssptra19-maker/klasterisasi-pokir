@@ -164,6 +164,15 @@ button[role="tab"][aria-selected="true"]{color:var(--gold);}
 .user-chip{display:inline-block; padding:4px 12px; border-radius:999px; font-size:12.5px; font-weight:600;
   background:rgba(45,212,191,.14); border:1px solid rgba(45,212,191,.45); color:#BFF3EC; margin:4px 0 8px;}
 .foot{text-align:center; font-size:12px; color:var(--muted); margin-top:30px; line-height:1.6;}
+/* banner: logo mengapit judul, Pessel di kiri dan Tut Wuri di kanan */
+.hero .logos{display:contents;}
+.hero .logos .logo-ring + .logo-ring{order:3; margin-left:auto;}
+.hero-row > div:not(.logos):not(.logo-ring){flex:1 1 auto;}
+@media (max-width:760px){
+  .hero .logos{display:flex; justify-content:space-between; align-self:stretch;}
+  .hero .logos .logo-ring + .logo-ring{order:0;}
+  .hero-row{flex-direction:column; align-items:flex-start;}
+}
 /* logo tampil langsung tanpa bingkai */
 .stApp .logos .logo-ring{background:transparent; border:0; box-shadow:none; border-radius:0;
   animation:none; overflow:visible;}
