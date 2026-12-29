@@ -243,8 +243,8 @@ def halaman_awal():
                 S["tahap"] = "selamat"
                 st.rerun()
     st.markdown('<div class="gonjong"></div><div class="foot">Implementasi Data Mining K-Means untuk '
-                'Klasterisasi Kebutuhan Sarana dan Prasarana Sekolah<br>Data POKIR Dinas Pendidikan dan '
-                'Kebudayaan Kabupaten Pesisir Selatan Tahun 2026</div>', unsafe_allow_html=True)
+                'Klasterisasi Kebutuhan Sarana dan Prasarana Sekolah<br>Data POKIR Dinas Pendidikan '
+                'Kabupaten Pesisir Selatan Tahun 2026</div>', unsafe_allow_html=True)
 
 
 if not S.get("auth"):
@@ -260,7 +260,7 @@ st.sidebar.markdown(
     f'<div class="sb-brand"><div class="sb-logo">{isi_logo}</div>'
     + (f'<div class="sb-logo"><img src="{LOGO_DINAS}"></div>' if LOGO_DINAS else "") + '<div>'
     '<div class="sb-title">Sistem Klasterisasi<br>Usulan POKIR</div></div></div>'
-    '<div class="sb-sub">Dinas Pendidikan dan Kebudayaan<br>Kabupaten Pesisir Selatan</div>',
+    '<div class="sb-sub">Dinas Pendidikan<br>Kabupaten Pesisir Selatan</div>',
     unsafe_allow_html=True)
 st.sidebar.markdown(f'<span class="user-chip">Masuk sebagai {html.escape(str(S["user"]))}</span>',
                     unsafe_allow_html=True)
@@ -447,8 +447,8 @@ else:
                 mime="application/pdf")
             st.caption("Klaster hanya menunjukkan kemiripan karakteristik usulan dan bukan "
                        "label prioritas. Penentuan usulan yang disetujui tetap menjadi "
-                       "kewenangan Dinas Pendidikan dan Kebudayaan.")
+                       "kewenangan Dinas Pendidikan.")
 
 st.markdown('<div class="gonjong"></div><div class="foot">Implementasi Data Mining K-Means untuk '
-            'Klasterisasi Kebutuhan Sarana dan Prasarana Sekolah<br>Data POKIR Dinas Pendidikan dan '
-            'Kebudayaan Kabupaten Pesisir Selatan Tahun 2026</div>', unsafe_allow_html=True)
+            'Klasterisasi Kebutuhan Sarana dan Prasarana Sekolah<br>Data POKIR Dinas Pendidikan '
+            'Kabupaten Pesisir Selatan Tahun 2026</div>', unsafe_allow_html=True)

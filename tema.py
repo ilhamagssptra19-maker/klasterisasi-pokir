@@ -221,7 +221,7 @@ def hero_html(logo_uri, chips, dinas_uri=None) -> str:
   <div class="hero-row">
     <div class="logos"><div class="logo-ring">{isi}</div>{_cincin_dinas(dinas_uri)}</div>
     <div>
-      <div class="eyebrow">Dinas Pendidikan dan Kebudayaan &middot; Kabupaten Pesisir Selatan</div>
+      <div class="eyebrow">Dinas Pendidikan &middot; Kabupaten Pesisir Selatan</div>
       <div class="title">Sistem Klasterisasi <span class="grad">Usulan Sarpras Sekolah</span></div>
       <div class="sub">Memetakan pola kebutuhan sarana dan prasarana sekolah dari data POKIR 2026
         dengan algoritma K-Means.</div>
@@ -336,7 +336,7 @@ def welcome_html(logo_uri, dinas_uri=None) -> str:
     return f"""
 <div class="welcome">
   <div class="logos"><div class="logo-ring">{isi}</div>{_cincin_dinas(dinas_uri)}</div>
-  <div class="small">Dinas Pendidikan dan Kebudayaan &middot; Kabupaten Pesisir Selatan</div>
+  <div class="small">Dinas Pendidikan &middot; Kabupaten Pesisir Selatan</div>
   <div class="big"><span class="grad">Selamat Datang</span></div>
   <div class="lead">di Sistem Klasterisasi Usulan Sarana dan Prasarana Sekolah</div>
   <div class="desc">Memetakan pola kebutuhan sarana dan prasarana sekolah dari data POKIR 2026
